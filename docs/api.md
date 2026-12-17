@@ -33,7 +33,9 @@ See also: [architecture](architecture.md) · [UI & theming](frontend.md)
 
 Keybinding: `Ctrl+K Ctrl+Y` (`Cmd+K Cmd+Y` on macOS) runs the built-in `editor.action.formatDocument` while a `.rw` or `.sql` editor has focus. It is the Red Gate SQL Prompt format shortcut; `Shift+Alt+F` still works.
 
-Not contributed: **commands, menus, views, webviews, debuggers, tasks, language servers**. Settings are listed under [Internal module API (`lib/formatter.js`)](#internal-module-api-libformatterjs).
+Command: `risingwave-sql.installFormatKeybinding` (**RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding**). After a modal confirmation it opens the user's `keybindings.json` through `workbench.action.openGlobalKeybindingsFile`, appends the same keybinding with `addKeybinding` (`lib/keybindings.js`) and saves. It exists because Cursor's built-in `Ctrl+K` outranks contributed keybindings. The extension never edits user files otherwise.
+
+Not contributed: **menus, views, webviews, debuggers, tasks, language servers**. Settings are listed under [Internal module API (`lib/formatter.js`)](#internal-module-api-libformatterjs).
 
 ## Programmatic providers (`extension.js`)
 

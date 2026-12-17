@@ -170,6 +170,7 @@ Generated IDs: `ddl`, `streaming`, `window`, `admin`, `functions`, `types`, `for
 | `test/keywords.test.js` | Compound-keyword span matching, longest-first ordering, `findDoc`, doc-entry shape, data cross-references, completion list uniqueness. |
 | `test/grammar.test.js` | Tokenizes real SQL with `vscode-textmate` + `vscode-oniguruma` (WASM) and asserts scopes. |
 | `test/formatter.test.js` | Token preservation and idempotence per statement, layout of connector DDL, options, error handling. |
+| `test/keybindings.test.js` | `addKeybinding` on empty, commented, trailing-comma and already-installed files; shipped keybinding matches the installed one. |
 | `test/build.test.js` | Runs `build.js --check`; verifies every path in `package.json` contributions exists. |
 
 `extension.js` itself is **not** unit-tested (it needs the `vscode` module); correctness there relies on keeping logic in `lib/keywords.js` and on a manual F5 check.

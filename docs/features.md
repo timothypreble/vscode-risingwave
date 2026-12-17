@@ -42,6 +42,7 @@ Modules: `extension.js` (document formatting provider), `lib/formatter.js` (`for
 - [x] A trailing comma with no item after it (allowed in RisingWave column lists) stays where it is
 - [x] `risingwave-sql.format.keywordCase` (`upper` default | `lower` | `preserve`) applies to keywords and data types
 - [x] Nested blocks indent by the editor's tab size; `/* sql-formatter-disable */` regions and multi-line literals are left verbatim
+- [x] Opt-in command **RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding** writes the keybinding into the user's `keybindings.json` after a confirmation, for Cursor where the contributed key loses to Cursor's `Ctrl+K`: `extension.js` (`installFormatKeybinding`), `lib/keybindings.js`, `test/keybindings.test.js`
 - [x] Unformattable SQL (e.g. unbalanced parentheses) is left unchanged with a status bar note
 - [x] Safety net: if the USX Data Team layout pass would change anything but whitespace and comma placement, the standard layout is used instead
 - [ ] Format Selection (range formatting)

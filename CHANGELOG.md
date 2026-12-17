@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - `npm run package` writes the vsix to `dist/` (gitignored) instead of the repo root.
 
 - Documentation set in `docs/`: architecture, data model (ERDs), extension API surface, UI and theming, user flows (Mermaid), feature checklist, and an audit of findings. `.cursor/rules/architecture.mdc` summarizes it for agents.
+- Command **RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding**: opt-in, adds the format keybinding to your own `keybindings.json` after a confirmation. Needed in Cursor, where `Ctrl+K` alone opens Cursor's chat and outranks the keybinding the extension ships. The README also shows how to add it by hand.
 
 ### Changed
 - README overhauled: what the extension does, example, how it works, repository layout, documentation index, expanded development steps. Completion row in the feature table now lists everything completion offers.

@@ -111,6 +111,35 @@ EMIT ON WINDOW CLOSE;
 - SQL that cannot be tokenized (for example unbalanced parentheses) is left as it is, with a note in the status bar.
 - The formatter does not validate SQL. It is built on [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) (MIT, vendored in `vendor/`) with a RisingWave dialect and a USX Data Team layout pass.
 
+### `Ctrl+K Ctrl+Y` in Cursor
+
+Cursor binds `Ctrl+K` by itself to its AI chat, and that outranks any keybinding an extension ships, so `Ctrl+K Ctrl+Y` opens Cursor's chat instead of formatting. `Shift+Alt+F` always works. To get `Ctrl+K Ctrl+Y` as well, add it to your own keybindings, which outrank Cursor's. Either way, the side effect is the same: in `.rw` and `.sql` files `Ctrl+K` then waits for a second key, so Cursor's `Ctrl+K` chat no longer opens in those files (it still works everywhere else).
+
+**Let the extension add it**
+
+1. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS).
+2. Run **RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding**.
+3. Choose **Add keybinding** in the confirmation dialog.
+
+The command opens your `keybindings.json`, appends the entry below, saves the file and leaves it open so you can see the change. Your existing keybindings and comments are kept, and running it twice does nothing the second time. It changes nothing unless you run it.
+
+**Add it by hand**
+
+1. Press `Ctrl+Shift+P` and run **Preferences: Open Keyboard Shortcuts (JSON)**.
+2. Add this entry inside the outer `[ ]`, with a comma after the entry before it, and save:
+
+```json
+{
+    "key": "ctrl+k ctrl+y",
+    "command": "editor.action.formatDocument",
+    "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^(risingwave-sql|sql)$/"
+}
+```
+
+On macOS use `"key": "cmd+k cmd+y"`.
+
+**Undo**: open the same file and delete the entry.
+
 ## Syntax Highlighting
 
 RisingWave-specific keywords are highlighted in **orange** to distinguish them from standard PostgreSQL syntax:
@@ -242,6 +271,7 @@ flowchart LR
 |---|---|
 | `extension.js` | Activation; hover, completion, formatting and file-badge providers (the only file using the `vscode` API) |
 | `lib/keywords.js` | Pure doc-lookup, compound-keyword and completion logic (unit-testable) |
+| `lib/keybindings.js` | Adds the format keybinding to the text of a user `keybindings.json` (unit-testable) |
 | `lib/formatter.js` | RisingWave dialect for sql-formatter and `formatSql` (unit-testable) |
 | `vendor/` | sql-formatter 15.10.1 single-file build and its licence |
 | `data/risingwave.json` | Keyword groups, functions, types, formats, encodings, connectors, hover docs |

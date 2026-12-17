@@ -43,7 +43,8 @@
   },
   "activationEvents": [
     "onLanguage:risingwave-sql",
-    "onLanguage:sql"
+    "onLanguage:sql",
+    "onCommand:risingwave-sql.installFormatKeybinding"
   ],
   "repository": {
     "type": "git",
@@ -95,6 +96,13 @@
       {
         "language": "sql",
         "path": "./snippets/misc.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "risingwave-sql.installFormatKeybinding",
+        "title": "Install Ctrl+K Ctrl+Y Format Keybinding",
+        "category": "RisingWave SQL"
       }
     ],
     "keybindings": [

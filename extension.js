@@ -1,6 +1,7 @@
 const vscode = require('vscode');
 const { risingwaveKeywordDocs, findCompoundKeywordAt, findDoc, completionLists } = require('./lib/keywords');
 const { formatSql } = require('./lib/formatter');
+const { formatKeybinding, addKeybinding } = require('./lib/keybindings');
 
 // Helper function to get word at cursor position
 function getWordAtPosition(document, position) {
@@ -60,7 +61,41 @@ function createHoverContent(keyword, docEntry, range) {
   return new vscode.Hover(markdown, range);
 }
 
+/**
+ * Command: add the format keybinding to the user's keybindings.json, after asking.
+ * For Cursor, whose built-in Ctrl+K outranks keybindings an extension contributes; only user keybindings win.
+ */
+async function installFormatKeybinding() {
+  const entry = formatKeybinding(process.platform);
+  const choice = await vscode.window.showInformationMessage(
+    `Add ${entry.key} (Format Document in .rw and .sql files) to your keybindings.json?`,
+    { modal: true, detail: 'Your existing keybindings are kept. In .rw and .sql files the first key will then wait for the second, so an editor feature bound to it alone (such as Cursor\'s Ctrl+K) will not open there. To undo, delete the entry from keybindings.json.' },
+    'Add keybinding'
+  );
+  if (choice !== 'Add keybinding') return;
+  try {
+    // Let the editor find the file: its location depends on the product (VS Code, Cursor), OS and profile.
+    await vscode.commands.executeCommand('workbench.action.openGlobalKeybindingsFile');
+    const document = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+    if (!document || !document.uri.path.endsWith('keybindings.json')) throw new Error('could not open keybindings.json');
+    const text = document.getText();
+    const updated = addKeybinding(text, entry);
+    if (updated === null) {
+      vscode.window.showInformationMessage(`${entry.key} is already in your keybindings.json.`);
+      return;
+    }
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(text.length)), updated);
+    if (!(await vscode.workspace.applyEdit(edit)) || !(await document.save())) throw new Error('could not write keybindings.json');
+    vscode.window.showInformationMessage(`Added ${entry.key} to keybindings.json.`);
+  } catch (error) {
+    vscode.window.showErrorMessage(`RisingWave SQL: keybinding not installed (${error.message}). Nothing was changed; see the extension README to add it by hand.`);
+  }
+}
+
 function activate(context) {
+  context.subscriptions.push(vscode.commands.registerCommand('risingwave-sql.installFormatKeybinding', installFormatKeybinding));
+
   // Register file decoration provider for .rw files
   const decorationProvider = vscode.window.registerFileDecorationProvider({
     provideFileDecoration(uri) {
