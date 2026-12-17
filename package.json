@@ -2,7 +2,7 @@
   "name": "risingwave-sql",
   "displayName": "RisingWave SQL",
   "description": "Syntax highlighting, formatting, code snippets, and hover documentation for RisingWave SQL (.rw files), plus PostgreSQL formatting and snippets for .sql files",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "USXpress",
   "engines": {
     "vscode": "^1.70.0"

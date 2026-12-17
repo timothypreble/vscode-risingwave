@@ -12,7 +12,7 @@ See also: [architecture](architecture.md) · [UI & theming](frontend.md)
 |---|---|
 | Name / id | `USXpress.risingwave-sql` (`publisher.name`) |
 | Display name | RisingWave SQL |
-| Version | `0.3.0` (see [CHANGELOG](../CHANGELOG.md)) |
+| Version | `0.3.1` (see [CHANGELOG](../CHANGELOG.md)) |
 | Engine | `vscode ^1.70.0` |
 | Entry point | `./extension.js` (CommonJS, exports `activate` / `deactivate`) |
 | Activation | `onLanguage:risingwave-sql`, `onLanguage:sql` |

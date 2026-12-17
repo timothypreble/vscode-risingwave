@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-17
+## [0.3.1] - 2026-12-17
 
 ### Added
 - Format Document and format on save for `.rw` files (RisingWave dialect) and `.sql` files (PostgreSQL dialect), also on `Ctrl+K Ctrl+Y` (the Red Gate SQL Prompt shortcut). The extension now also activates when a `.sql` file is opened. No other database dialect is supported. Connector DDL is laid out one clause per line (`INCLUDE`, `WITH ( ... )`, `FORMAT ... ENCODE ...`, `EMIT ON WINDOW CLOSE`). The default `usx-data-team` style right-aligns clause keywords and puts commas first, after Red Gate SQL Prompt; `risingwave-sql.format.style: standard` gives one clause keyword per line with trailing commas. `risingwave-sql.format.keywordCase` (default `upper`) sets the case of keywords and data types. Built on sql-formatter 15.10.1 (vendored) with a RisingWave dialect.
