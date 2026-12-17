@@ -1,15 +1,16 @@
 {
   "name": "risingwave-sql",
   "displayName": "RisingWave SQL",
-  "description": "Syntax highlighting, code snippets, and hover documentation for RisingWave SQL (.rw files)",
-  "version": "0.2.0",
+  "description": "Syntax highlighting, formatting, code snippets, and hover documentation for RisingWave SQL (.rw files), plus PostgreSQL formatting and snippets for .sql files",
+  "version": "0.3.1",
   "publisher": "USXpress",
   "engines": {
     "vscode": "^1.70.0"
   },
   "categories": [
     "Programming Languages",
-    "Snippets"
+    "Snippets",
+    "Formatters"
   ],
   "keywords": [
     "risingwave",
@@ -26,7 +27,7 @@
     "build": "node scripts/build.js",
     "check": "node scripts/build.js --check",
     "lint": "eslint .",
-    "test": "node --test test/",
+    "test": "node --test",
     "verify": "npm run check && npm run lint && npm test",
     "prepackage": "node -e \"require('fs').mkdirSync('dist', { recursive: true })\"",
     "package": "vsce package --no-dependencies --out dist/",
@@ -41,7 +42,9 @@
     "vscode-textmate": "^9.3.2"
   },
   "activationEvents": [
-    "onLanguage:risingwave-sql"
+    "onLanguage:risingwave-sql",
+    "onLanguage:sql",
+    "onCommand:risingwave-sql.installFormatKeybinding"
   ],
   "repository": {
     "type": "git",
@@ -51,8 +54,14 @@
     "languages": [
       {
         "id": "risingwave-sql",
-        "aliases": ["RisingWave SQL", "rw", "risingwave"],
-        "extensions": [".rw"],
+        "aliases": [
+          "RisingWave SQL",
+          "rw",
+          "risingwave"
+        ],
+        "extensions": [
+          ".rw"
+        ],
         "configuration": "./language-configuration.json",
         "icon": {
           "light": "./icons/rw.svg",
@@ -89,6 +98,21 @@
         "path": "./snippets/misc.json"
       }
     ],
+    "commands": [
+      {
+        "command": "risingwave-sql.installFormatKeybinding",
+        "title": "Install Ctrl+K Ctrl+Y Format Keybinding",
+        "category": "RisingWave SQL"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "editor.action.formatDocument",
+        "key": "ctrl+k ctrl+y",
+        "mac": "cmd+k cmd+y",
+        "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^(risingwave-sql|sql)$/"
+      }
+    ],
     "themes": [
       {
         "label": "RisingWave Theme",
@@ -103,6 +127,40 @@
         "path": "./file-icons/vs-seti-icon-theme.json"
       }
     ],
+    "configuration": {
+      "title": "RisingWave SQL",
+      "properties": {
+        "risingwave-sql.format.style": {
+          "type": "string",
+          "enum": [
+            "usx-data-team",
+            "standard"
+          ],
+          "enumItemLabels": [
+            "USX Data Team",
+            "Standard"
+          ],
+          "enumDescriptions": [
+            "Clause keywords right-aligned, content in one column, leading commas (after Red Gate SQL Prompt). Always indents with spaces.",
+            "Each clause keyword on its own line, content indented below it, trailing commas."
+          ],
+          "default": "usx-data-team",
+          "scope": "resource",
+          "description": "Layout used when formatting .rw (RisingWave) and .sql (PostgreSQL) files."
+        },
+        "risingwave-sql.format.keywordCase": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "upper",
+            "lower"
+          ],
+          "default": "upper",
+          "scope": "resource",
+          "description": "Case applied to SQL keywords and data types when formatting .rw and .sql files. Identifiers and function names are never changed."
+        }
+      }
+    },
     "configurationDefaults": {
       "[risingwave-sql]": {
         "editor.wordBasedSuggestions": "matchingDocuments",

@@ -1,0 +1,15 @@
+DECLARE @dateOnly DATETIME;
+
+IF @dateOnly IS NOT NULL
+   BEGIN
+      SELECT      staffId   AS id
+                , staffName AS name
+                , a
+                , DAY(@dateOnly)
+        FROM      dbo.personnel
+       INNER JOIN ( SELECT fulladdresswithlongname FROM  b ) AS ab
+          ON personnel.a = ab.a
+       WHERE      LEN(empType) = 1
+                  AND  empType IN ( 'a', 'b', 'd', 'g', 'i', 'k', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 'A', 'D', 'F', 'I', 'K', 'M', 'N', 'O', 'Q'
+                                  , 'X', 'Z' )
+   END

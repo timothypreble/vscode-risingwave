@@ -62,18 +62,20 @@ flowchart TB
 | Contribution manifest | `package.json` | Declares language, grammar, snippets, themes, icon theme, activation event, default editor settings. |
 | Static assets | `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/`, `language-configuration.json` | Consumed by VS Code directly; no JS involved. |
 | Pure logic | `lib/keywords.js` | Doc lookup, compound-keyword matching, completion lists. No `vscode` import, so it is unit-testable. |
-| Extension host glue | `extension.js` | The only file that imports `vscode`. Registers three providers. |
+| Formatting | `lib/formatter.js`, `vendor/sql-formatter.min.cjs` | `formatSql`: sql-formatter with a RisingWave dialect (PostgreSQL plus RisingWave clauses and a token post-processing hook). The default `usx-data-team` style is a second pass that re-lays-out the engine's indentation-only output (right-aligned clause keywords, leading commas), guarded by a fingerprint check that falls back to the standard layout. The engine is vendored as one file because the vsix ships without `node_modules`. |
+| Extension host glue | `extension.js` | The only file that imports `vscode`. Registers four providers. |
 | Tests | `test/*.test.js` | `node --test`; see [Testing](#testing). |
 | CI/CD | `.github/workflows/` | PR verification and releases. |
 
 ## Runtime components
 
-`extension.js` activates on `onLanguage:risingwave-sql` (i.e. when a `.rw` file is opened) and registers three disposables, all pushed to `context.subscriptions`:
+`extension.js` activates on `onLanguage:risingwave-sql` and `onLanguage:sql` (i.e. when a `.rw` or `.sql` file is opened) and registers four disposables, all pushed to `context.subscriptions`:
 
 | Provider | VS Code API | Scope | Backed by |
 |---|---|---|---|
 | File badge | `window.registerFileDecorationProvider` | Any URI ending in `.rw` (all workspaces, not just open editors) | Inline in `extension.js` |
 | Hover | `languages.registerHoverProvider('risingwave-sql')` | `.rw` only | `findCompoundKeywordAt` + `findDoc` |
+| Formatting | `languages.registerDocumentFormattingEditProvider(['risingwave-sql', 'sql'])` | `.rw` (RisingWave dialect) and `.sql` (PostgreSQL dialect) | `formatSql` |
 | Completion | `languages.registerCompletionItemProvider('risingwave-sql', …, "'", '=')` | `.rw` only | `completionLists` |
 
 ```mermaid
@@ -134,7 +136,7 @@ flowchart LR
     SC --> TH["RisingWave Theme<br/>(optional)"]
 ```
 
-- `.sql` files get only `snippets/postgres.json` and `snippets/misc.json` (contributed under language `sql`). They get no grammar, hover or completion from this extension.
+- `.sql` files get `snippets/postgres.json`, `snippets/misc.json` (contributed under language `sql`) and formatting with the PostgreSQL dialect. They get no grammar, hover or completion from this extension.
 - `configurationDefaults` for `[risingwave-sql]` set `editor.wordBasedSuggestions: matchingDocuments` and `editor.suggest.insertMode: replace`.
 
 ### Grammar structure
@@ -167,6 +169,8 @@ Generated IDs: `ddl`, `streaming`, `window`, `admin`, `functions`, `types`, `for
 |---|---|
 | `test/keywords.test.js` | Compound-keyword span matching, longest-first ordering, `findDoc`, doc-entry shape, data cross-references, completion list uniqueness. |
 | `test/grammar.test.js` | Tokenizes real SQL with `vscode-textmate` + `vscode-oniguruma` (WASM) and asserts scopes. |
+| `test/formatter.test.js` | Token preservation and idempotence per statement, layout of connector DDL, options, error handling. |
+| `test/keybindings.test.js` | `addKeybinding` on empty, commented, trailing-comma and already-installed files; shipped keybinding matches the installed one. |
 | `test/build.test.js` | Runs `build.js --check`; verifies every path in `package.json` contributions exists. |
 
 `extension.js` itself is **not** unit-tested (it needs the `vscode` module); correctness there relies on keeping logic in `lib/keywords.js` and on a manual F5 check.

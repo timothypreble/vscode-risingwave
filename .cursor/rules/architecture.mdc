@@ -9,7 +9,7 @@ Declarative VS Code language extension. No server, DB, HTTP API, bundler or webv
 
 - **Data** `data/risingwave.json` is the single source of truth (keywords, connectors, docs). Model: `docs/db/README.md`.
 - **Build** `scripts/build.js` regenerates grammar `generated:*` regexes and `GEN:*` sections in `README.md` / `SKILL.md`. `npm run check` detects drift.
-- **Runtime** `extension.js` (only `vscode` imports) registers file badge, hover, completion. Logic lives in `lib/keywords.js`.
+- **Runtime** `extension.js` (only `vscode` imports) registers file badge, hover, completion, formatting (`.rw` as RisingWave, `.sql` as PostgreSQL; no other DBMS). Logic lives in `lib/keywords.js` and `lib/formatter.js` (sql-formatter vendored in `vendor/`).
 - **Static assets** grammar, snippets, theme, icon theme are wired in `package.json` → `contributes`. Contract: `docs/api.md`.
 
 # Design
@@ -21,7 +21,7 @@ Declarative VS Code language extension. No server, DB, HTTP API, bundler or webv
 
 # Functionality
 
-Highlighting, hover (26 docs), completion, 35 snippets, `RW` badge, icon theme, dark theme. Checklist with module pointers: `docs/features.md`. Flows: `docs/user-flows.md`.
+Highlighting, formatting, hover (26 docs), completion, 35 snippets, `RW` badge, icon theme, dark theme. Checklist with module pointers: `docs/features.md`. Flows: `docs/user-flows.md`.
 
 # Principles
 

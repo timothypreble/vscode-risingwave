@@ -5,7 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
 ### Added
+- Format Document and format on save for `.rw` files (RisingWave dialect) and `.sql` files (PostgreSQL dialect), also on `Ctrl+K Ctrl+Y` (the Red Gate SQL Prompt shortcut). The extension now also activates when a `.sql` file is opened. No other database dialect is supported. Connector DDL is laid out one clause per line (`INCLUDE`, `WITH ( ... )`, `FORMAT ... ENCODE ...`, `EMIT ON WINDOW CLOSE`). The default `usx-data-team` style right-aligns clause keywords and puts commas first, after Red Gate SQL Prompt; `risingwave-sql.format.style: standard` gives one clause keyword per line with trailing commas. `risingwave-sql.format.keywordCase` (default `upper`) sets the case of keywords and data types. Built on sql-formatter 15.10.1 (vendored) with a RisingWave dialect.
 - `data/risingwave.json` as the single source of truth for keywords, connectors, formats, encodings, and hover docs. `extension.js` reads it at runtime; `npm run build` regenerates the grammar regexes and the marked tables in `README.md` and `SKILL.md`; `npm run check` fails if they drift.
 - Connector names are highlighted inside `connector = '...'` values; option keys (`topic`, `properties.bootstrap.server`, ...) get their own scope inside `WITH ( ... )` and `ENCODE <x> ( ... )` blocks.
 - Hover range now covers the whole compound keyword (e.g. all of `CREATE MATERIALIZED VIEW`).
@@ -15,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - `npm run package` writes the vsix to `dist/` (gitignored) instead of the repo root.
 
 - Documentation set in `docs/`: architecture, data model (ERDs), extension API surface, UI and theming, user flows (Mermaid), feature checklist, and an audit of findings. `.cursor/rules/architecture.mdc` summarizes it for agents.
+- Command **RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding**: opt-in, adds the format keybinding to your own `keybindings.json` after a confirmation. Needed in Cursor, where `Ctrl+K` alone opens Cursor's chat and outranks the keybinding the extension ships. The README also shows how to add it by hand.
 
 ### Changed
 - README overhauled: what the extension does, example, how it works, repository layout, documentation index, expanded development steps. Completion row in the feature table now lists everything completion offers.

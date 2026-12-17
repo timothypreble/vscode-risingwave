@@ -14,5 +14,5 @@ module.exports = [
       'no-unused-vars': ['error', { args: 'none' }]
     }
   },
-  { ignores: ['node_modules/', '*.vsix'] }
+  { ignores: ['node_modules/', 'vendor/', '*.vsix'] }
 ];

@@ -65,9 +65,80 @@ Then install the generated `dist/risingwave-sql-<version>.vsix` as above.
 | Syntax Highlighting | ✅ RisingWave + PostgreSQL | ✅ PostgreSQL only |
 | Code Snippets | ✅ RisingWave + PostgreSQL | ✅ PostgreSQL only |
 | Hover Documentation | ✅ RisingWave keywords | ❌ |
+| Formatting | ✅ RisingWave dialect | ✅ PostgreSQL dialect |
 | Code Completion | ✅ Connectors, formats, encodings, window/streaming keywords | ❌ |
 | File Icon | ✅ Custom `.rw` icon | Default SQL icon |
 | File Badge | ✅ Orange "RW" badge | ❌ |
+
+## Formatting
+
+Press `Ctrl+K Ctrl+Y` (the Red Gate SQL Prompt shortcut; `Cmd+K Cmd+Y` on macOS), run **Format Document** (`Shift+Alt+F`), or enable `editor.formatOnSave` in a `.rw` or `.sql` file. `.rw` files are formatted as RisingWave SQL and `.sql` files as PostgreSQL; no other database dialect is supported, so do not use it on SQL Server, MySQL or Oracle scripts. The default `usx-data-team` style right-aligns clause keywords, lines content up in one column and puts commas first:
+
+```sql
+CREATE SOURCE orders_src (
+   order_id INT
+ , customer_id INT
+ , amount DECIMAL
+ , ts TIMESTAMPTZ
+)
+INCLUDE key AS kafka_key
+WITH (
+   connector = 'kafka'
+ , topic = 'orders'
+ , properties.bootstrap.server = 'broker:9092'
+)
+FORMAT PLAIN ENCODE JSON;
+
+CREATE MATERIALIZED VIEW orders_per_minute AS
+SELECT      window_start
+          , count(*) AS order_count
+  FROM      tumble(orders_src, ts, INTERVAL '1 minute') o
+  LEFT JOIN customers c ON c.id = o.customer_id
+ WHERE      o.amount > 0
+            AND c.active
+ GROUP BY   window_start
+EMIT ON WINDOW CLOSE;
+```
+
+| Setting | Values | Default |
+|---|---|---|
+| `risingwave-sql.format.style` | `usx-data-team` (above), `standard` (each clause keyword on its own line, trailing commas) | `usx-data-team` |
+| `risingwave-sql.format.keywordCase` | `upper`, `lower`, `preserve`; applies to keywords and data types | `upper` |
+
+- Only whitespace, comma placement and (unless `preserve`) keyword case change. Identifiers, function names, strings and comments are never altered.
+- Nested blocks and parenthesised lists indent by the editor's tab size. `usx-data-team` always indents with spaces.
+- Wrap a region in `/* sql-formatter-disable */` and `/* sql-formatter-enable */` to leave it untouched.
+- SQL that cannot be tokenized (for example unbalanced parentheses) is left as it is, with a note in the status bar.
+- The formatter does not validate SQL. It is built on [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) (MIT, vendored in `vendor/`) with a RisingWave dialect and a USX Data Team layout pass.
+
+### `Ctrl+K Ctrl+Y` in Cursor
+
+Cursor binds `Ctrl+K` by itself to its AI chat, and that outranks any keybinding an extension ships, so `Ctrl+K Ctrl+Y` opens Cursor's chat instead of formatting. `Shift+Alt+F` always works. To get `Ctrl+K Ctrl+Y` as well, add it to your own keybindings, which outrank Cursor's. Either way, the side effect is the same: in `.rw` and `.sql` files `Ctrl+K` then waits for a second key, so Cursor's `Ctrl+K` chat no longer opens in those files (it still works everywhere else).
+
+**Let the extension add it**
+
+1. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS).
+2. Run **RisingWave SQL: Install Ctrl+K Ctrl+Y Format Keybinding**.
+3. Choose **Add keybinding** in the confirmation dialog.
+
+The command opens your `keybindings.json`, appends the entry below, saves the file and leaves it open so you can see the change. Your existing keybindings and comments are kept, and running it twice does nothing the second time. It changes nothing unless you run it.
+
+**Add it by hand**
+
+1. Press `Ctrl+Shift+P` and run **Preferences: Open Keyboard Shortcuts (JSON)**.
+2. Add this entry inside the outer `[ ]`, with a comma after the entry before it, and save:
+
+```json
+{
+    "key": "ctrl+k ctrl+y",
+    "command": "editor.action.formatDocument",
+    "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^(risingwave-sql|sql)$/"
+}
+```
+
+On macOS use `"key": "cmd+k cmd+y"`.
+
+**Undo**: open the same file and delete the entry.
 
 ## Syntax Highlighting
 
@@ -198,8 +269,11 @@ flowchart LR
 
 | Path | Purpose |
 |---|---|
-| `extension.js` | Activation; hover, completion and file-badge providers (the only file using the `vscode` API) |
+| `extension.js` | Activation; hover, completion, formatting and file-badge providers (the only file using the `vscode` API) |
 | `lib/keywords.js` | Pure doc-lookup, compound-keyword and completion logic (unit-testable) |
+| `lib/keybindings.js` | Adds the format keybinding to the text of a user `keybindings.json` (unit-testable) |
+| `lib/formatter.js` | RisingWave dialect for sql-formatter and `formatSql` (unit-testable) |
+| `vendor/` | sql-formatter 15.10.1 single-file build and its licence |
 | `data/risingwave.json` | Keyword groups, functions, types, formats, encodings, connectors, hover docs |
 | `scripts/build.js` | Regenerates grammar regexes and README/SKILL sections; `--check` detects drift |
 | `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/` | Contributed assets |
