@@ -90,7 +90,7 @@ Pure functions with no `vscode` dependency. Not exported to other extensions, bu
 | `npm run build` | Rewrites generated files; prints `Updated:` / `No changes.` |
 | `npm run check` | Exit 0 if generated files are current, exit 1 and list stale files otherwise |
 | `npm run lint` | ESLint (`eslint:recommended`, `no-unused-vars` with `args: none`) |
-| `npm test` | `node --test test/` |
+| `npm test` | `node --test` |
 | `npm run verify` | `check` + `lint` + `test` |
 | `npm run package` | `vsce package --no-dependencies --out dist/` (runs `verify` first) |
 

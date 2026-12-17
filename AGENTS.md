@@ -16,4 +16,4 @@ VS Code language extension for `.rw` (RisingWave SQL). Plain CommonJS, no bundle
 - Releases: follow `RELEASING.md`. Don't bump the version unless asked.
 
 ## Tests
-- `node --test test/` via `npm test`. Grammar tests tokenize with `vscode-textmate` + `vscode-oniguruma`; add a case there for any highlighting change.
+- `node --test` via `npm test`. Grammar tests tokenize with `vscode-textmate` + `vscode-oniguruma`; add a case there for any highlighting change.
