@@ -72,26 +72,44 @@ Then install the generated `dist/risingwave-sql-<version>.vsix` as above.
 
 ## Formatting
 
-Run **Format Document** (or enable `editor.formatOnSave`) in a `.rw` file. Connector DDL is laid out one clause per line:
+Run **Format Document** (or enable `editor.formatOnSave`) in a `.rw` file. The default `river` style right-aligns clause keywords, lines content up in one column and puts commas first:
 
 ```sql
 CREATE SOURCE orders_src (
-  order_id INT,
-  ts TIMESTAMPTZ
+   order_id INT
+ , customer_id INT
+ , amount DECIMAL
+ , ts TIMESTAMPTZ
 )
-INCLUDE KEY AS kafka_key
+INCLUDE key AS kafka_key
 WITH (
-  connector = 'kafka',
-  topic = 'orders'
+   connector = 'kafka'
+ , topic = 'orders'
+ , properties.bootstrap.server = 'broker:9092'
 )
 FORMAT PLAIN ENCODE JSON;
+
+CREATE MATERIALIZED VIEW orders_per_minute AS
+SELECT      window_start
+          , count(*) AS order_count
+  FROM      tumble(orders_src, ts, INTERVAL '1 minute') o
+  LEFT JOIN customers c ON c.id = o.customer_id
+ WHERE      o.amount > 0
+            AND c.active
+ GROUP BY   window_start
+EMIT ON WINDOW CLOSE;
 ```
 
-- Only whitespace changes. Set `risingwave-sql.format.keywordCase` to `upper` or `lower` to also change the case of keywords and data types (default `preserve`).
-- Indentation follows the editor's tab size and spaces/tabs setting.
+| Setting | Values | Default |
+|---|---|---|
+| `risingwave-sql.format.style` | `river` (above), `standard` (each clause keyword on its own line, trailing commas) | `river` |
+| `risingwave-sql.format.keywordCase` | `upper`, `lower`, `preserve`; applies to keywords and data types | `upper` |
+
+- Only whitespace, comma placement and (unless `preserve`) keyword case change. Identifiers, function names, strings and comments are never altered.
+- Nested blocks and parenthesised lists indent by the editor's tab size. `river` always indents with spaces.
 - Wrap a region in `/* sql-formatter-disable */` and `/* sql-formatter-enable */` to leave it untouched.
 - SQL that cannot be tokenized (for example unbalanced parentheses) is left as it is, with a note in the status bar.
-- The formatter does not validate SQL. It is built on [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) (MIT, vendored in `vendor/`) with a RisingWave dialect.
+- The formatter does not validate SQL. It is built on [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) (MIT, vendored in `vendor/`) with a RisingWave dialect and a river-style layout pass.
 
 ## Syntax Highlighting
 

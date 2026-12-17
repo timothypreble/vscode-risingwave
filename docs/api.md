@@ -74,10 +74,10 @@ Produced by `createHoverContent` in `extension.js` from a `docs` entry ([data mo
 
 | Export | Signature | Notes |
 |---|---|---|
-| `formatSql` | `(text, { tabWidth = 2, useTabs = false, keywordCase = 'preserve' }) => string` | Throws an `Error` with a one-line message when the SQL cannot be tokenized. Keeps the input's trailing newline. |
+| `formatSql` | `(text, { tabWidth = 3, useTabs = false, keywordCase = 'upper', style = 'river' }) => string` | Throws an `Error` with a one-line message when the SQL cannot be tokenized. Keeps the input's trailing newline. `river` ignores `useTabs`. |
 | `risingwaveDialect` | sql-formatter `DialectOptions` | Stock PostgreSQL plus RisingWave clauses. |
 
-Setting: `risingwave-sql.format.keywordCase` (`preserve` \| `upper` \| `lower`, default `preserve`).
+Settings: `risingwave-sql.format.style` (`river` \| `standard`, default `river`) and `risingwave-sql.format.keywordCase` (`upper` \| `lower` \| `preserve`, default `upper`).
 
 ## Internal module API (`lib/keywords.js`)
 

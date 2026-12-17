@@ -62,7 +62,7 @@ flowchart TB
 | Contribution manifest | `package.json` | Declares language, grammar, snippets, themes, icon theme, activation event, default editor settings. |
 | Static assets | `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/`, `language-configuration.json` | Consumed by VS Code directly; no JS involved. |
 | Pure logic | `lib/keywords.js` | Doc lookup, compound-keyword matching, completion lists. No `vscode` import, so it is unit-testable. |
-| Formatting | `lib/formatter.js`, `vendor/sql-formatter.min.cjs` | `formatSql`: sql-formatter with a RisingWave dialect (PostgreSQL plus RisingWave clauses and a token post-processing hook). The engine is vendored as one file because the vsix ships without `node_modules`. |
+| Formatting | `lib/formatter.js`, `vendor/sql-formatter.min.cjs` | `formatSql`: sql-formatter with a RisingWave dialect (PostgreSQL plus RisingWave clauses and a token post-processing hook). The default `river` style is a second pass that re-lays-out the engine's indentation-only output (right-aligned clause keywords, leading commas), guarded by a fingerprint check that falls back to the standard layout. The engine is vendored as one file because the vsix ships without `node_modules`. |
 | Extension host glue | `extension.js` | The only file that imports `vscode`. Registers four providers. |
 | Tests | `test/*.test.js` | `node --test`; see [Testing](#testing). |
 | CI/CD | `.github/workflows/` | PR verification and releases. |

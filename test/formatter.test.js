@@ -38,21 +38,37 @@ create table orders (id int primary key, payload jsonb) from pg_src table 'publi
 $$;`,
   comments: `-- leading comment
 select a, -- trailing a
-  /* inline */ b
+  /* inline */ b, c,
+  /* own line */
+  d
 from t -- trailing t
 where a > 1; /* end */`,
+  trailingComma: `create table tc (a int, -- first
+  b varchar, c int,);`,
+  dml: `insert into t (a, b) values (1, 'x,y'), (2, 'z'); update t set a = 1, b = 2 where c in (select c from d); delete from t where a = 1;`,
+  cte: `with a as (select 1 as x), b as (select 2 as y) select case when x = 1 then 'a' else 'b' end, (select max(y) from b) from a union all select 'c', 3;`,
   subscription: `create subscription sub from mv1 with (retention = '1D');`,
   secretConnection: `create secret k with (backend = 'meta') as 'value'; create connection c with (type = 'kafka', properties.bootstrap.server = 'b:9092');`
 };
 
+// A comma may legitimately move across whitespace and comments (trailing -> leading), so compare commas separately.
+const withoutCommas = (sql) => normalize(sql).replace(/,/g, '');
+const commas = (sql) => normalize(sql).split(',').length;
+
 for (const [name, sql] of Object.entries(statements)) {
-  test(`format keeps every token and is idempotent: ${name}`, () => {
-    for (const keywordCase of ['preserve', 'upper']) {
-      const out = formatSql(sql, { keywordCase });
-      assert.strictEqual(normalize(out), normalize(sql), `tokens changed (${keywordCase}):\n${out}`);
-      assert.strictEqual(formatSql(out, { keywordCase }), out, `not idempotent (${keywordCase}):\n${out}`);
-    }
-  });
+  for (const style of ['river', 'standard']) {
+    test(`${style} format keeps every token and is idempotent: ${name}`, () => {
+      for (const keywordCase of ['preserve', 'upper']) {
+        const out = formatSql(sql, { style, keywordCase });
+        if (style === 'standard') assert.strictEqual(normalize(out), normalize(sql), `tokens changed (${keywordCase}):\n${out}`);
+        assert.strictEqual(withoutCommas(out), withoutCommas(sql), `tokens changed (${keywordCase}):\n${out}`);
+        assert.strictEqual(commas(out), commas(sql), `comma count changed (${keywordCase}):\n${out}`);
+        assert.strictEqual(formatSql(out, { style, keywordCase }), out, `not idempotent (${keywordCase}):\n${out}`);
+        // Switching styles must not lose anything either.
+        assert.strictEqual(formatSql(formatSql(out, { style: 'standard', keywordCase }), { style, keywordCase }), out);
+      }
+    });
+  }
 }
 
 test('normalize catches split keys, altered values and swallowed code', () => {
@@ -63,7 +79,7 @@ test('normalize catches split keys, altered values and swallowed code', () => {
 });
 
 test('connector DDL layout: INCLUDE, WITH ( ) and FORMAT ... ENCODE each start a line', () => {
-  assert.strictEqual(formatSql(statements.source, { keywordCase: 'upper' }), `CREATE SOURCE IF NOT EXISTS orders_src (
+  assert.strictEqual(formatSql(statements.source, { style: 'standard', tabWidth: 2 }), `CREATE SOURCE IF NOT EXISTS orders_src (
   order_id INT,
   amount DECIMAL,
   ts TIMESTAMPTZ,
@@ -82,18 +98,88 @@ FORMAT PLAIN ENCODE JSON;`);
 });
 
 test('streaming query layout: EMIT ON WINDOW CLOSE and ASOF JOIN start a line', () => {
-  assert.match(formatSql(statements.windowMv), /\nemit on window close;$/);
-  assert.match(formatSql(statements.windowMv), /tumble\(orders/);
-  assert.match(formatSql(statements.asof), /\n {2}asof left join prices p on /);
-  assert.match(formatSql(statements.sinkFrom), /^create sink s1 from mv1\nwith \(/);
+  const standard = (sql) => formatSql(sql, { style: 'standard', tabWidth: 2, keywordCase: 'preserve' });
+  assert.match(standard(statements.windowMv), /\nemit on window close;$/);
+  assert.match(standard(statements.windowMv), /tumble\(orders/);
+  assert.match(standard(statements.asof), /\n {2}asof left join prices p on /);
+  assert.match(standard(statements.sinkFrom), /^create sink s1 from mv1\nwith \(/);
 });
 
-test('options: indent width, tabs, trailing newline, default leaves keyword case alone', () => {
-  assert.match(formatSql('select a from t', { tabWidth: 4 }), /^select\n {4}a\nfrom\n {4}t$/);
-  assert.match(formatSql('select a from t', { useTabs: true }), /^select\n\ta\n/);
+test('options: indent width, tabs, trailing newline, keyword case', () => {
+  const standard = { style: 'standard', keywordCase: 'preserve' };
+  assert.match(formatSql('select a from t', { ...standard, tabWidth: 4 }), /^select\n {4}a\nfrom\n {4}t$/);
+  assert.match(formatSql('select a from t', { ...standard, useTabs: true }), /^select\n\ta\n/);
   assert.ok(formatSql('select 1;\n').endsWith(';\n'));
   assert.ok(!formatSql('select 1;').endsWith('\n'));
-  assert.strictEqual(formatSql('SeLeCt 1 FrOm t'), 'SeLeCt\n  1\nFrOm\n  t');
+  assert.strictEqual(formatSql('SeLeCt 1 FrOm t', { ...standard, tabWidth: 2 }), 'SeLeCt\n  1\nFrOm\n  t');
+  assert.strictEqual(formatSql('SeLeCt 1 FrOm t', { keywordCase: 'preserve' }), 'SeLeCt      1\n  FrOm      t');
+  assert.strictEqual(formatSql('select 1 from t'), 'SELECT      1\n  FROM      t');
+});
+
+test('river layout: right-aligned clause keywords, leading commas, nested blocks (after red-gate-sqlprompt-style)', () => {
+  const sql = `select staffId as id, staffName as name, a from dbo.personnel inner join (select longname from b) as ab on personnel.a = ab.a
+    left join c on c.id = ab.id where length(empType) = 1 and empType in ('a', 'b') group by a, b having count(*) > 1 order by a limit 5;`;
+  assert.strictEqual(formatSql(sql), `SELECT      staffId AS id
+          , staffName AS name
+          , a
+  FROM      dbo.personnel
+ INNER JOIN (
+               SELECT      longname
+                 FROM      b
+            ) AS ab ON personnel.a = ab.a
+  LEFT JOIN c ON c.id = ab.id
+ WHERE      length(empType) = 1
+            AND empType IN ('a', 'b')
+ GROUP BY   a
+          , b
+HAVING      count(*) > 1
+ ORDER BY   a
+ LIMIT      5;`);
+});
+
+test('river layout: connector DDL keeps its block shape, with leading commas', () => {
+  assert.strictEqual(formatSql(statements.source), `CREATE SOURCE IF NOT EXISTS orders_src (
+   order_id INT
+ , amount DECIMAL
+ , ts TIMESTAMPTZ
+ , WATERMARK FOR ts AS ts - INTERVAL '5' SECOND WITH ttl
+)
+INCLUDE key AS kafka_key
+INCLUDE OFFSET AS kafka_offset
+INCLUDE TIMESTAMP AS kafka_ts
+WITH (
+   connector = 'kafka'
+ , topic = 'orders'
+ , properties.bootstrap.server = 'broker:9092'
+ , scan.startup.mode = 'earliest'
+)
+FORMAT PLAIN ENCODE JSON;`);
+  assert.strictEqual(formatSql(statements.windowMv), `CREATE MATERIALIZED VIEW per_minute AS
+SELECT      window_start
+          , count(*) AS n
+  FROM      tumble(orders, ts, INTERVAL '1 minute')
+ GROUP BY   window_start
+EMIT ON WINDOW CLOSE;`);
+});
+
+test('river layout: a trailing comma with no item after it stays where it is; comments keep their commas apart', () => {
+  assert.strictEqual(formatSql(statements.trailingComma), `CREATE TABLE tc (
+   a INT -- first
+ , b VARCHAR
+ , c INT,
+);`);
+  assert.strictEqual(formatSql('select a, -- x\n b, /* y */ c from t'), `SELECT      a -- x
+          , b
+            /* y */
+          , c
+  FROM      t`);
+});
+
+test('river layout leaves multi-line literals and disabled regions verbatim', () => {
+  const body = "$$\n  let x = [1,\n      2];\n  return x;\n$$";
+  assert.ok(formatSql(`create function f() returns int language javascript as ${body};`).includes(body));
+  const kept = 'select   a,\n      b   from   t;';
+  assert.ok(formatSql(`/* sql-formatter-disable */\n${kept}\n/* sql-formatter-enable */\nselect 1, 2;`).includes(kept));
 });
 
 test('unformattable SQL throws a one-line error', () => {

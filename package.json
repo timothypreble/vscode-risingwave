@@ -107,10 +107,21 @@
     "configuration": {
       "title": "RisingWave SQL",
       "properties": {
+        "risingwave-sql.format.style": {
+          "type": "string",
+          "enum": ["river", "standard"],
+          "enumDescriptions": [
+            "Clause keywords right-aligned, content in one column, leading commas (after Red Gate SQL Prompt). Always indents with spaces.",
+            "Each clause keyword on its own line, content indented below it, trailing commas."
+          ],
+          "default": "river",
+          "scope": "resource",
+          "description": "Layout used when formatting .rw files."
+        },
         "risingwave-sql.format.keywordCase": {
           "type": "string",
           "enum": ["preserve", "upper", "lower"],
-          "default": "preserve",
+          "default": "upper",
           "scope": "resource",
           "description": "Case applied to SQL keywords and data types when formatting .rw files. Identifiers and function names are never changed."
         }

@@ -144,10 +144,12 @@ function activate(context) {
     provideDocumentFormattingEdits(document, options) {
       const text = document.getText();
       try {
+        const config = vscode.workspace.getConfiguration('risingwave-sql', document);
         const formatted = formatSql(text, {
           tabWidth: options.tabSize,
           useTabs: !options.insertSpaces,
-          keywordCase: vscode.workspace.getConfiguration('risingwave-sql', document).get('format.keywordCase', 'preserve')
+          style: config.get('format.style', 'river'),
+          keywordCase: config.get('format.keywordCase', 'upper')
         });
         if (formatted === text) return [];
         const wholeDocument = new vscode.Range(document.positionAt(0), document.positionAt(text.length));
