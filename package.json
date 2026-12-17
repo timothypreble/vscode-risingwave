@@ -1,7 +1,7 @@
 {
   "name": "risingwave-sql",
   "displayName": "RisingWave SQL",
-  "description": "Syntax highlighting, code snippets, and hover documentation for RisingWave SQL (.rw files)",
+  "description": "Syntax highlighting, formatting, code snippets, and hover documentation for RisingWave SQL (.rw files)",
   "version": "0.2.0",
   "publisher": "USXpress",
   "engines": {
@@ -9,7 +9,8 @@
   },
   "categories": [
     "Programming Languages",
-    "Snippets"
+    "Snippets",
+    "Formatters"
   ],
   "keywords": [
     "risingwave",
@@ -103,6 +104,18 @@
         "path": "./file-icons/vs-seti-icon-theme.json"
       }
     ],
+    "configuration": {
+      "title": "RisingWave SQL",
+      "properties": {
+        "risingwave-sql.format.keywordCase": {
+          "type": "string",
+          "enum": ["preserve", "upper", "lower"],
+          "default": "preserve",
+          "scope": "resource",
+          "description": "Case applied to SQL keywords and data types when formatting .rw files. Identifiers and function names are never changed."
+        }
+      }
+    },
     "configurationDefaults": {
       "[risingwave-sql]": {
         "editor.wordBasedSuggestions": "matchingDocuments",

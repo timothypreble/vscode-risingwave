@@ -65,9 +65,33 @@ Then install the generated `dist/risingwave-sql-<version>.vsix` as above.
 | Syntax Highlighting | ✅ RisingWave + PostgreSQL | ✅ PostgreSQL only |
 | Code Snippets | ✅ RisingWave + PostgreSQL | ✅ PostgreSQL only |
 | Hover Documentation | ✅ RisingWave keywords | ❌ |
+| Formatting | ✅ Format Document / format on save | ❌ |
 | Code Completion | ✅ Connectors, formats, encodings, window/streaming keywords | ❌ |
 | File Icon | ✅ Custom `.rw` icon | Default SQL icon |
 | File Badge | ✅ Orange "RW" badge | ❌ |
+
+## Formatting
+
+Run **Format Document** (or enable `editor.formatOnSave`) in a `.rw` file. Connector DDL is laid out one clause per line:
+
+```sql
+CREATE SOURCE orders_src (
+  order_id INT,
+  ts TIMESTAMPTZ
+)
+INCLUDE KEY AS kafka_key
+WITH (
+  connector = 'kafka',
+  topic = 'orders'
+)
+FORMAT PLAIN ENCODE JSON;
+```
+
+- Only whitespace changes. Set `risingwave-sql.format.keywordCase` to `upper` or `lower` to also change the case of keywords and data types (default `preserve`).
+- Indentation follows the editor's tab size and spaces/tabs setting.
+- Wrap a region in `/* sql-formatter-disable */` and `/* sql-formatter-enable */` to leave it untouched.
+- SQL that cannot be tokenized (for example unbalanced parentheses) is left as it is, with a note in the status bar.
+- The formatter does not validate SQL. It is built on [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) (MIT, vendored in `vendor/`) with a RisingWave dialect.
 
 ## Syntax Highlighting
 
@@ -198,8 +222,10 @@ flowchart LR
 
 | Path | Purpose |
 |---|---|
-| `extension.js` | Activation; hover, completion and file-badge providers (the only file using the `vscode` API) |
+| `extension.js` | Activation; hover, completion, formatting and file-badge providers (the only file using the `vscode` API) |
 | `lib/keywords.js` | Pure doc-lookup, compound-keyword and completion logic (unit-testable) |
+| `lib/formatter.js` | RisingWave dialect for sql-formatter and `formatSql` (unit-testable) |
+| `vendor/` | sql-formatter 15.10.1 single-file build and its licence |
 | `data/risingwave.json` | Keyword groups, functions, types, formats, encodings, connectors, hover docs |
 | `scripts/build.js` | Regenerates grammar regexes and README/SKILL sections; `--check` detects drift |
 | `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/` | Contributed assets |

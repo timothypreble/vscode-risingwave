@@ -62,18 +62,20 @@ flowchart TB
 | Contribution manifest | `package.json` | Declares language, grammar, snippets, themes, icon theme, activation event, default editor settings. |
 | Static assets | `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/`, `language-configuration.json` | Consumed by VS Code directly; no JS involved. |
 | Pure logic | `lib/keywords.js` | Doc lookup, compound-keyword matching, completion lists. No `vscode` import, so it is unit-testable. |
-| Extension host glue | `extension.js` | The only file that imports `vscode`. Registers three providers. |
+| Formatting | `lib/formatter.js`, `vendor/sql-formatter.min.cjs` | `formatSql`: sql-formatter with a RisingWave dialect (PostgreSQL plus RisingWave clauses and a token post-processing hook). The engine is vendored as one file because the vsix ships without `node_modules`. |
+| Extension host glue | `extension.js` | The only file that imports `vscode`. Registers four providers. |
 | Tests | `test/*.test.js` | `node --test`; see [Testing](#testing). |
 | CI/CD | `.github/workflows/` | PR verification and releases. |
 
 ## Runtime components
 
-`extension.js` activates on `onLanguage:risingwave-sql` (i.e. when a `.rw` file is opened) and registers three disposables, all pushed to `context.subscriptions`:
+`extension.js` activates on `onLanguage:risingwave-sql` (i.e. when a `.rw` file is opened) and registers four disposables, all pushed to `context.subscriptions`:
 
 | Provider | VS Code API | Scope | Backed by |
 |---|---|---|---|
 | File badge | `window.registerFileDecorationProvider` | Any URI ending in `.rw` (all workspaces, not just open editors) | Inline in `extension.js` |
 | Hover | `languages.registerHoverProvider('risingwave-sql')` | `.rw` only | `findCompoundKeywordAt` + `findDoc` |
+| Formatting | `languages.registerDocumentFormattingEditProvider('risingwave-sql')` | `.rw` only | `formatSql` |
 | Completion | `languages.registerCompletionItemProvider('risingwave-sql', …, "'", '=')` | `.rw` only | `completionLists` |
 
 ```mermaid
@@ -167,6 +169,7 @@ Generated IDs: `ddl`, `streaming`, `window`, `admin`, `functions`, `types`, `for
 |---|---|
 | `test/keywords.test.js` | Compound-keyword span matching, longest-first ordering, `findDoc`, doc-entry shape, data cross-references, completion list uniqueness. |
 | `test/grammar.test.js` | Tokenizes real SQL with `vscode-textmate` + `vscode-oniguruma` (WASM) and asserts scopes. |
+| `test/formatter.test.js` | Token preservation and idempotence per statement, layout of connector DDL, options, error handling. |
 | `test/build.test.js` | Runs `build.js --check`; verifies every path in `package.json` contributions exists. |
 
 `extension.js` itself is **not** unit-tested (it needs the `vscode` module); correctness there relies on keeping logic in `lib/keywords.js` and on a manual F5 check.

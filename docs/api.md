@@ -70,6 +70,15 @@ Produced by `createHoverContent` in `extension.js` from a `docs` entry ([data mo
 [📖 Documentation](<docUrl>)
 ````
 
+## Internal module API (`lib/formatter.js`)
+
+| Export | Signature | Notes |
+|---|---|---|
+| `formatSql` | `(text, { tabWidth = 2, useTabs = false, keywordCase = 'preserve' }) => string` | Throws an `Error` with a one-line message when the SQL cannot be tokenized. Keeps the input's trailing newline. |
+| `risingwaveDialect` | sql-formatter `DialectOptions` | Stock PostgreSQL plus RisingWave clauses. |
+
+Setting: `risingwave-sql.format.keywordCase` (`preserve` \| `upper` \| `lower`, default `preserve`).
+
 ## Internal module API (`lib/keywords.js`)
 
 Pure functions with no `vscode` dependency. Not exported to other extensions, but this is the seam the tests use.

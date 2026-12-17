@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 ## [Unreleased]
 
 ### Added
+- Format Document and format on save for `.rw` files. Connector DDL is laid out one clause per line (`INCLUDE`, `WITH ( ... )`, `FORMAT ... ENCODE ...`, `EMIT ON WINDOW CLOSE`). Only whitespace changes unless `risingwave-sql.format.keywordCase` is set to `upper` or `lower`. Built on sql-formatter 15.10.1 (vendored) with a RisingWave dialect.
 - `data/risingwave.json` as the single source of truth for keywords, connectors, formats, encodings, and hover docs. `extension.js` reads it at runtime; `npm run build` regenerates the grammar regexes and the marked tables in `README.md` and `SKILL.md`; `npm run check` fails if they drift.
 - Connector names are highlighted inside `connector = '...'` values; option keys (`topic`, `properties.bootstrap.server`, ...) get their own scope inside `WITH ( ... )` and `ENCODE <x> ( ... )` blocks.
 - Hover range now covers the whole compound keyword (e.g. all of `CREATE MATERIALIZED VIEW`).

@@ -5,6 +5,8 @@ VS Code language extension for `.rw` (RisingWave SQL). Plain CommonJS, no bundle
 ## Layout
 - `extension.js` — activation; hover, completion, file-badge providers (vscode API only here)
 - `lib/keywords.js` — pure logic (docs lookup, compound keyword matching, completion lists); testable without vscode
+- `lib/formatter.js` — `formatSql` and the RisingWave dialect for sql-formatter; pure, tested in `test/formatter.test.js`
+- `vendor/sql-formatter.min.cjs` — sql-formatter 15.10.1, vendored because the vsix ships without `node_modules`. Never edit it; to upgrade, replace the file and its licence and re-run the tests (the dialect API is unstable across minor versions)
 - `data/risingwave.json` — single source of truth: keyword groups, functions, types, formats, encodings, connectors, hover docs
 - `scripts/build.js` — regenerates grammar regexes (`"comment": "generated:<id>"` patterns) and `<!-- GEN:* -->` sections in `README.md` / `.github/skills/risingwave-sql/SKILL.md`
 - `syntaxes/`, `snippets/`, `themes/`, `file-icons/`, `icons/` — contributed assets

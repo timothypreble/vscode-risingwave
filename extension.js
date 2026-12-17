@@ -1,5 +1,6 @@
 const vscode = require('vscode');
 const { risingwaveKeywordDocs, findCompoundKeywordAt, findDoc, completionLists } = require('./lib/keywords');
+const { formatSql } = require('./lib/formatter');
 
 // Helper function to get word at cursor position
 function getWordAtPosition(document, position) {
@@ -137,6 +138,28 @@ function activate(context) {
     '=' // Trigger on equals for assignments
   );
   context.subscriptions.push(completionProvider);
+
+  // Register document formatter (Format Document, format on save)
+  const formattingProvider = vscode.languages.registerDocumentFormattingEditProvider('risingwave-sql', {
+    provideDocumentFormattingEdits(document, options) {
+      const text = document.getText();
+      try {
+        const formatted = formatSql(text, {
+          tabWidth: options.tabSize,
+          useTabs: !options.insertSpaces,
+          keywordCase: vscode.workspace.getConfiguration('risingwave-sql', document).get('format.keywordCase', 'preserve')
+        });
+        if (formatted === text) return [];
+        const wholeDocument = new vscode.Range(document.positionAt(0), document.positionAt(text.length));
+        return [vscode.TextEdit.replace(wholeDocument, formatted)];
+      } catch (error) {
+        // Status bar rather than a popup: with format on save this fires on every save of unfinished SQL.
+        vscode.window.setStatusBarMessage(`RisingWave SQL: not formatted (${error.message})`, 5000);
+        return [];
+      }
+    }
+  });
+  context.subscriptions.push(formattingProvider);
 
   console.log('RisingWave SQL extension activated');
 }

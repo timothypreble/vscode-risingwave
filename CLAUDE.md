@@ -36,6 +36,7 @@ Full detail: `docs/architecture.md`. Data model: `docs/db/README.md`. Scope/colo
 - **Scope naming**: `<category>.<sub>.<dialect>.<role>`. Orange is RisingWave, Dark+ colours are PostgreSQL.
 - **Hover**: the longest compound keyword containing the cursor wins, then the single word. Compound matching is per line only. There is no fallback to a shorter compound (`ASOF LEFT JOIN` never tries `ASOF JOIN`), so every new compound keyword needs its own `docs` entry.
 - **Completion** is context-free by design (full list every time). Do not "fix" this without being asked.
+- **Formatter**: `lib/formatter.js` wraps the vendored `vendor/sql-formatter.min.cjs` with a RisingWave dialect. The tokenizer is context-free, so context-dependent tokens (`WITH (`, statement-level `SET`, non-query `FROM`, `STRUCT<>`) are re-typed in the dialect's `postProcess` hook; phrase lists alone will not fix those. Every formatter change must keep the token-preservation and idempotence tests in `test/formatter.test.js` passing: the formatter must never alter anything but whitespace and (optionally) keyword case.
 - **Connector snippets**: a connector's `snippet` in the data must be an existing prefix in `snippets/risingwave.json`, or the build fails.
 - `.sql` files get only the `postgres.json` and `misc.json` snippets: no grammar, hover or completion.
 
