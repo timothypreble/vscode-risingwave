@@ -1,8 +1,8 @@
 {
   "name": "risingwave-sql",
   "displayName": "RisingWave SQL",
-  "description": "Syntax highlighting, formatting, code snippets, and hover documentation for RisingWave SQL (.rw files)",
-  "version": "0.2.0",
+  "description": "Syntax highlighting, formatting, code snippets, and hover documentation for RisingWave SQL (.rw files), plus PostgreSQL formatting and snippets for .sql files",
+  "version": "0.3.0",
   "publisher": "USXpress",
   "engines": {
     "vscode": "^1.70.0"
@@ -42,7 +42,8 @@
     "vscode-textmate": "^9.3.2"
   },
   "activationEvents": [
-    "onLanguage:risingwave-sql"
+    "onLanguage:risingwave-sql",
+    "onLanguage:sql"
   ],
   "repository": {
     "type": "git",
@@ -52,8 +53,14 @@
     "languages": [
       {
         "id": "risingwave-sql",
-        "aliases": ["RisingWave SQL", "rw", "risingwave"],
-        "extensions": [".rw"],
+        "aliases": [
+          "RisingWave SQL",
+          "rw",
+          "risingwave"
+        ],
+        "extensions": [
+          ".rw"
+        ],
         "configuration": "./language-configuration.json",
         "icon": {
           "light": "./icons/rw.svg",
@@ -90,6 +97,14 @@
         "path": "./snippets/misc.json"
       }
     ],
+    "keybindings": [
+      {
+        "command": "editor.action.formatDocument",
+        "key": "ctrl+k ctrl+y",
+        "mac": "cmd+k cmd+y",
+        "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^(risingwave-sql|sql)$/"
+      }
+    ],
     "themes": [
       {
         "label": "RisingWave Theme",
@@ -109,21 +124,32 @@
       "properties": {
         "risingwave-sql.format.style": {
           "type": "string",
-          "enum": ["river", "standard"],
+          "enum": [
+            "usx-data-team",
+            "standard"
+          ],
+          "enumItemLabels": [
+            "USX Data Team",
+            "Standard"
+          ],
           "enumDescriptions": [
             "Clause keywords right-aligned, content in one column, leading commas (after Red Gate SQL Prompt). Always indents with spaces.",
             "Each clause keyword on its own line, content indented below it, trailing commas."
           ],
-          "default": "river",
+          "default": "usx-data-team",
           "scope": "resource",
-          "description": "Layout used when formatting .rw files."
+          "description": "Layout used when formatting .rw (RisingWave) and .sql (PostgreSQL) files."
         },
         "risingwave-sql.format.keywordCase": {
           "type": "string",
-          "enum": ["preserve", "upper", "lower"],
+          "enum": [
+            "preserve",
+            "upper",
+            "lower"
+          ],
           "default": "upper",
           "scope": "resource",
-          "description": "Case applied to SQL keywords and data types when formatting .rw files. Identifiers and function names are never changed."
+          "description": "Case applied to SQL keywords and data types when formatting .rw and .sql files. Identifiers and function names are never changed."
         }
       }
     },

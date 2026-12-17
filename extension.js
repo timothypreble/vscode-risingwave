@@ -139,8 +139,8 @@ function activate(context) {
   );
   context.subscriptions.push(completionProvider);
 
-  // Register document formatter (Format Document, format on save)
-  const formattingProvider = vscode.languages.registerDocumentFormattingEditProvider('risingwave-sql', {
+  // Register document formatter (Format Document, format on save): .rw as RisingWave, .sql as PostgreSQL
+  const formattingProvider = vscode.languages.registerDocumentFormattingEditProvider(['risingwave-sql', 'sql'], {
     provideDocumentFormattingEdits(document, options) {
       const text = document.getText();
       try {
@@ -148,7 +148,8 @@ function activate(context) {
         const formatted = formatSql(text, {
           tabWidth: options.tabSize,
           useTabs: !options.insertSpaces,
-          style: config.get('format.style', 'river'),
+          dialect: document.languageId === 'sql' ? 'postgresql' : 'risingwave',
+          style: config.get('format.style', 'usx-data-team'),
           keywordCase: config.get('format.keywordCase', 'upper')
         });
         if (formatted === text) return [];

@@ -12,10 +12,10 @@ See also: [architecture](architecture.md) · [UI & theming](frontend.md)
 |---|---|
 | Name / id | `USXpress.risingwave-sql` (`publisher.name`) |
 | Display name | RisingWave SQL |
-| Version | `0.2.0` (see [CHANGELOG](../CHANGELOG.md); `[Unreleased]` pending) |
+| Version | `0.3.0` (see [CHANGELOG](../CHANGELOG.md)) |
 | Engine | `vscode ^1.70.0` |
 | Entry point | `./extension.js` (CommonJS, exports `activate` / `deactivate`) |
-| Activation | `onLanguage:risingwave-sql` |
+| Activation | `onLanguage:risingwave-sql`, `onLanguage:sql` |
 | Categories | Programming Languages, Snippets |
 | Distribution | `.vsix` via GitHub Releases (not published to the Marketplace) |
 
@@ -31,7 +31,9 @@ See also: [architecture](architecture.md) · [UI & theming](frontend.md)
 | `iconThemes` | `risingwave-seti` ("RisingWave Seti Icons") | `file-icons/vs-seti-icon-theme.json`; **opt-in**, user must select it |
 | `configurationDefaults` | `[risingwave-sql]` | `editor.wordBasedSuggestions = matchingDocuments`, `editor.suggest.insertMode = replace` |
 
-Not contributed: **commands, keybindings, menus, views, webviews, custom settings, debuggers, tasks, language servers**. The extension has no configuration schema of its own, so there are no user-facing settings to document.
+Keybinding: `Ctrl+K Ctrl+Y` (`Cmd+K Cmd+Y` on macOS) runs the built-in `editor.action.formatDocument` while a `.rw` or `.sql` editor has focus. It is the Red Gate SQL Prompt format shortcut; `Shift+Alt+F` still works.
+
+Not contributed: **commands, menus, views, webviews, debuggers, tasks, language servers**. Settings are listed under [Internal module API (`lib/formatter.js`)](#internal-module-api-libformatterjs).
 
 ## Programmatic providers (`extension.js`)
 
@@ -74,10 +76,11 @@ Produced by `createHoverContent` in `extension.js` from a `docs` entry ([data mo
 
 | Export | Signature | Notes |
 |---|---|---|
-| `formatSql` | `(text, { tabWidth = 3, useTabs = false, keywordCase = 'upper', style = 'river' }) => string` | Throws an `Error` with a one-line message when the SQL cannot be tokenized. Keeps the input's trailing newline. `river` ignores `useTabs`. |
-| `risingwaveDialect` | sql-formatter `DialectOptions` | Stock PostgreSQL plus RisingWave clauses. |
+| `formatSql` | `(text, { tabWidth = 3, useTabs = false, keywordCase = 'upper', style = 'usx-data-team', dialect = 'risingwave' }) => string` | Throws an `Error` with a one-line message when the SQL cannot be tokenized. Keeps the input's trailing newline. `usx-data-team` ignores `useTabs`. |
+| `risingwaveDialect` | sql-formatter `DialectOptions` | Stock PostgreSQL plus RisingWave clauses. Used for `.rw`. |
+| `postgresqlDialect` | sql-formatter `DialectOptions` | Stock PostgreSQL with session `SET` kept on one line. Used for `.sql` (`dialect: 'postgresql'`). |
 
-Settings: `risingwave-sql.format.style` (`river` \| `standard`, default `river`) and `risingwave-sql.format.keywordCase` (`upper` \| `lower` \| `preserve`, default `upper`).
+Settings: `risingwave-sql.format.style` (`usx-data-team` \| `standard`, default `usx-data-team`) and `risingwave-sql.format.keywordCase` (`upper` \| `lower` \| `preserve`, default `upper`).
 
 ## Internal module API (`lib/keywords.js`)
 

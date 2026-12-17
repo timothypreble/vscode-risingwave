@@ -56,7 +56,7 @@ const withoutCommas = (sql) => normalize(sql).replace(/,/g, '');
 const commas = (sql) => normalize(sql).split(',').length;
 
 for (const [name, sql] of Object.entries(statements)) {
-  for (const style of ['river', 'standard']) {
+  for (const style of ['usx-data-team', 'standard']) {
     test(`${style} format keeps every token and is idempotent: ${name}`, () => {
       for (const keywordCase of ['preserve', 'upper']) {
         const out = formatSql(sql, { style, keywordCase });
@@ -116,7 +116,7 @@ test('options: indent width, tabs, trailing newline, keyword case', () => {
   assert.strictEqual(formatSql('select 1 from t'), 'SELECT      1\n  FROM      t');
 });
 
-test('river layout: right-aligned clause keywords, leading commas, nested blocks (after red-gate-sqlprompt-style)', () => {
+test('usx-data-team layout: right-aligned clause keywords, leading commas, nested blocks (after red-gate-sqlprompt-style)', () => {
   const sql = `select staffId as id, staffName as name, a from dbo.personnel inner join (select longname from b) as ab on personnel.a = ab.a
     left join c on c.id = ab.id where length(empType) = 1 and empType in ('a', 'b') group by a, b having count(*) > 1 order by a limit 5;`;
   assert.strictEqual(formatSql(sql), `SELECT      staffId AS id
@@ -137,7 +137,7 @@ HAVING      count(*) > 1
  LIMIT      5;`);
 });
 
-test('river layout: connector DDL keeps its block shape, with leading commas', () => {
+test('usx-data-team layout: connector DDL keeps its block shape, with leading commas', () => {
   assert.strictEqual(formatSql(statements.source), `CREATE SOURCE IF NOT EXISTS orders_src (
    order_id INT
  , amount DECIMAL
@@ -162,7 +162,7 @@ SELECT      window_start
 EMIT ON WINDOW CLOSE;`);
 });
 
-test('river layout: a trailing comma with no item after it stays where it is; comments keep their commas apart', () => {
+test('usx-data-team layout: a trailing comma with no item after it stays where it is; comments keep their commas apart', () => {
   assert.strictEqual(formatSql(statements.trailingComma), `CREATE TABLE tc (
    a INT -- first
  , b VARCHAR
@@ -175,11 +175,50 @@ test('river layout: a trailing comma with no item after it stays where it is; co
   FROM      t`);
 });
 
-test('river layout leaves multi-line literals and disabled regions verbatim', () => {
+test('usx-data-team layout leaves multi-line literals and disabled regions verbatim', () => {
   const body = "$$\n  let x = [1,\n      2];\n  return x;\n$$";
   assert.ok(formatSql(`create function f() returns int language javascript as ${body};`).includes(body));
   const kept = 'select   a,\n      b   from   t;';
   assert.ok(formatSql(`/* sql-formatter-disable */\n${kept}\n/* sql-formatter-enable */\nselect 1, 2;`).includes(kept));
+});
+
+const postgres = {
+  cte: statements.cte,
+  dml: statements.dml,
+  comments: statements.comments,
+  ddl: `create table t (id int primary key, name text not null, created timestamptz default now()); create index i on t (a) include (b); alter table t add column c jsonb;`,
+  upsert: `insert into t (a, b) values (1, 2), (3, 4) on conflict (a) do update set b = excluded.b returning a;`,
+  session: `set search_path = public; begin; select payload->>'k', arr[1], x::numeric(10, 2) from t where ts > now() - interval '1 day' for update; commit;`,
+  plpgsql: `create function f(a int) returns int language plpgsql as $body$
+begin
+  return a + 1, 2;
+end;
+$body$;`
+};
+
+for (const [name, sql] of Object.entries(postgres)) {
+  for (const style of ['usx-data-team', 'standard']) {
+    test(`postgresql dialect, ${style}: keeps every token and is idempotent: ${name}`, () => {
+      const options = { dialect: 'postgresql', style };
+      const out = formatSql(sql, options);
+      assert.strictEqual(withoutCommas(out), withoutCommas(sql), `tokens changed:\n${out}`);
+      assert.strictEqual(commas(out), commas(sql), `comma count changed:\n${out}`);
+      assert.strictEqual(formatSql(out, options), out, `not idempotent:\n${out}`);
+    });
+  }
+}
+
+test('postgresql dialect (.sql files): same layout, no RisingWave clauses', () => {
+  const options = { dialect: 'postgresql' };
+  assert.strictEqual(formatSql('set search_path = public; update t set a = 1, b = 2 where c = 3;', options), `SET search_path = public;
+
+UPDATE t
+   SET      a = 1
+          , b = 2
+ WHERE      c = 3;`);
+  // INCLUDE is a RisingWave clause only: in PostgreSQL it stays inside CREATE INDEX.
+  assert.strictEqual(formatSql('create index i on t (a) include (b);', options), 'CREATE INDEX i ON t (a) include (b);');
+  assert.match(formatSql('create index i on t (a) include (b);'), /\nINCLUDE \(b\);$/);
 });
 
 test('unformattable SQL throws a one-line error', () => {
